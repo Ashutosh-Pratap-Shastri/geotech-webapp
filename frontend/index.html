@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>geotech-reliability — Slope Reliability Calculator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #171d2b;
+    --panel-border: #2a3142;
+    --text: #e8ecf4;
+    --text-dim: #9aa4b8;
+    --accent: #5b8def;
+    --accent-hover: #4a7ad9;
+    --good: #4caf7d;
+    --bad: #e2664f;
+    --warn: #d9a441;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 28px 32px 16px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+  header h1 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+  }
+  header p {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 14px;
+    max-width: 640px;
+    line-height: 1.5;
+  }
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 24px;
+    padding: 24px 32px 48px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .panel h2 {
+    margin: 0 0 16px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .field {
+    margin-bottom: 14px;
+  }
+  .field-row {
+    display: flex;
+    gap: 12px;
+  }
+  .field-row .field { flex: 1; }
+  label {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+  }
+  label .unit { color: #66708a; font-size: 11px; }
+  input[type="number"], input[type="range"] {
+    width: 100%;
+  }
+  input[type="number"] {
+    background: #0d121c;
+    border: 1px solid var(--panel-border);
+    color: var(--text);
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  input[type="number"]:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .section-divider {
+    border-top: 1px solid var(--panel-border);
+    margin: 18px 0;
+    padding-top: 4px;
+  }
+  .section-label {
+    font-size: 12px;
+    color: #66708a;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 10px;
+  }
+  button#run {
+    width: 100%;
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  button#run:hover { background: var(--accent-hover); }
+  button#run:disabled { background: #3a4256; cursor: default; }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .result-card {
+    background: #0d121c;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .result-card h3 {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    font-size: 14px;
+  }
+  .stat .label { color: var(--text-dim); }
+  .stat .value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pf-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-left: 8px;
+  }
+  .pf-low { background: rgba(76,175,125,0.15); color: var(--good); }
+  .pf-mid { background: rgba(217,164,65,0.15); color: var(--warn); }
+  .pf-high { background: rgba(226,102,79,0.15); color: var(--bad); }
+
+  .placeholder {
+    color: var(--text-dim);
+    font-size: 14px;
+    text-align: center;
+    padding: 60px 20px;
+    line-height: 1.6;
+  }
+  .disclaimer {
+    background: rgba(217,164,65,0.08);
+    border: 1px solid rgba(217,164,65,0.3);
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--warn);
+    line-height: 1.5;
+  }
+  .loading {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-dim);
+  }
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: #4a5268;
+    font-size: 12px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Slope Reliability Calculator</h1>
+  <p>
+    Powered by <strong>geotech-reliability</strong> — a tested, open-source
+    Monte Carlo / FORM reliability engine (Bishop's Simplified method).
+    Enter uncertain soil properties below to get a probability of failure,
+    not just a single safety factor.
+  </p>
+</header>
+
+<div class="layout">
+
+  <div class="panel">
+    <h2>Slope Geometry</h2>
+    <div class="field-row">
+      <div class="field">
+        <label>Height <span class="unit">m</span></label>
+        <input type="number" id="height" value="10" step="0.5" min="1">
+      </div>
+      <div class="field">
+        <label>Angle <span class="unit">deg</span></label>
+        <input type="number" id="angle_deg" value="30" step="1" min="5" max="85">
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+    <div class="section-label">Soil Properties (mean / COV)</div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Unit weight &gamma; <span class="unit">kN/m&sup3;</span></label>
+        <input type="number" id="gamma_mean" value="19" step="0.5">
+      </div>
+      <div class="field">
+        <label>COV</label>
+        <input type="number" id="gamma_cov" value="0.05" step="0.01" min="0" max="1">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Cohesion c <span class="unit">kPa</span></label>
+        <input type="number" id="c_mean" value="5" step="0.5" min="0">
+      </div>
+      <div class="field">
+        <label>COV</label>
+        <input type="number" id="c_cov" value="0.3" step="0.01" min="0" max="1">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Friction &phi; <span class="unit">deg</span></label>
+        <input type="number" id="phi_mean" value="25" step="0.5">
+      </div>
+      <div class="field">
+        <label>COV</label>
+        <input type="number" id="phi_cov" value="0.1" step="0.01" min="0" max="1">
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+    <div class="section-label">Loading Conditions</div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Seismic k<sub>h</sub></label>
+        <input type="number" id="kh" value="0" step="0.01" min="0" max="0.5">
+      </div>
+      <div class="field">
+        <label>Pore pressure r<sub>u</sub></label>
+        <input type="number" id="ru" value="0" step="0.01" min="0" max="0.9">
+      </div>
+    </div>
+
+    <div class="section-divider"></div>
+    <div class="field">
+      <label>Monte Carlo samples</label>
+      <input type="number" id="n_samples" value="100000" step="10000" min="1000" max="1000000">
+    </div>
+
+    <button id="run">Run Reliability Analysis</button>
+  </div>
+
+  <div class="panel" id="resultsPanel">
+    <h2>Results</h2>
+    <div class="placeholder" id="placeholder">
+      Set your parameters on the left and click "Run Reliability Analysis"
+      to see the probability of failure, computed two ways (Monte Carlo
+      and FORM) using the same validated engine from the geotech-reliability
+      Python package.
+    </div>
+    <div id="resultsContent" style="display:none"></div>
+  </div>
+
+</div>
+
+<footer>
+  Built on <a href="https://github.com/Ashutosh-Pratap-Shastri/geotech-reliability" target="_blank">geotech-reliability</a> —
+  MIT licensed, DOI: 10.5281/zenodo.22023466
+</footer>
+
+<script>
+const runBtn = document.getElementById('run');
+const placeholder = document.getElementById('placeholder');
+const resultsContent = document.getElementById('resultsContent');
+
+function pfBadgeClass(pf) {
+  if (pf < 0.01) return 'pf-low';
+  if (pf < 0.15) return 'pf-mid';
+  return 'pf-high';
+}
+
+function pfLabel(pf) {
+  if (pf < 0.01) return 'Low';
+  if (pf < 0.15) return 'Moderate';
+  return 'High';
+}
+
+function fmt(x, digits=4) {
+  if (x === null || x === undefined || Number.isNaN(x)) return '—';
+  return Number(x).toFixed(digits);
+}
+
+async function runAnalysis() {
+  runBtn.disabled = true;
+  runBtn.textContent = 'Running...';
+  placeholder.style.display = 'none';
+  resultsContent.style.display = 'block';
+  resultsContent.innerHTML = '<div class="loading">Running Monte Carlo simulation and FORM analysis...</div>';
+
+  const payload = {
+    height: parseFloat(document.getElementById('height').value),
+    angle_deg: parseFloat(document.getElementById('angle_deg').value),
+    gamma_mean: parseFloat(document.getElementById('gamma_mean').value),
+    gamma_cov: parseFloat(document.getElementById('gamma_cov').value),
+    c_mean: parseFloat(document.getElementById('c_mean').value),
+    c_cov: parseFloat(document.getElementById('c_cov').value),
+    phi_mean: parseFloat(document.getElementById('phi_mean').value),
+    phi_cov: parseFloat(document.getElementById('phi_cov').value),
+    kh: parseFloat(document.getElementById('kh').value),
+    ru: parseFloat(document.getElementById('ru').value),
+    n_samples: parseInt(document.getElementById('n_samples').value),
+    seed: 1
+  };
+
+  try {
+    const resp = await fetch('/api/slope-reliability', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json();
+      throw new Error(err.detail || 'Request failed');
+    }
+
+    const data = await resp.json();
+    renderResults(data);
+  } catch (e) {
+    resultsContent.innerHTML = `<div class="disclaimer">Error: ${e.message}</div>`;
+  } finally {
+    runBtn.disabled = false;
+    runBtn.textContent = 'Run Reliability Analysis';
+  }
+}
+
+function renderResults(data) {
+  const mc = data.monte_carlo;
+  const form = data.form;
+
+  resultsContent.innerHTML = `
+    <div class="results-grid">
+      <div class="result-card">
+        <h3>Monte Carlo <span class="pf-badge ${pfBadgeClass(mc.pf)}">${pfLabel(mc.pf)} risk</span></h3>
+        <div class="stat"><span class="label">P(failure)</span><span class="value">${fmt(mc.pf, 5)}</span></div>
+        <div class="stat"><span class="label">Reliability index &beta;</span><span class="value">${fmt(mc.beta, 3)}</span></div>
+        <div class="stat"><span class="label">Mean FoS</span><span class="value">${fmt(mc.mean_fos, 3)}</span></div>
+      </div>
+      <div class="result-card">
+        <h3>FORM <span class="pf-badge ${pfBadgeClass(form.pf)}">${pfLabel(form.pf)} risk</span></h3>
+        <div class="stat"><span class="label">P(failure)</span><span class="value">${fmt(form.pf, 5)}</span></div>
+        <div class="stat"><span class="label">Reliability index &beta;</span><span class="value">${fmt(form.beta, 3)}</span></div>
+        <div class="stat"><span class="label">Converged</span><span class="value">${form.converged ? 'Yes' : 'No'}</span></div>
+      </div>
+    </div>
+    <div class="disclaimer">
+      This is a screening-level tool. The reliability engine and Bishop's
+      Simplified slope-stability method are validated against closed-form
+      solutions (see the package's test suite), but results here have not
+      been benchmarked against a site-specific numerical model. Do not use
+      for design decisions without independent validation.
+    </div>
+  `;
+}
+
+runBtn.addEventListener('click', runAnalysis);
+</script>
+
+</body>
+</html>
